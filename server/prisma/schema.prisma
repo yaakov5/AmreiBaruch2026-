@@ -1,0 +1,75 @@
+// Prisma schema for the Beit Midrash income/expense tracker.
+// Running on PostgreSQL (Supabase). `url` should be Supabase's pooled
+// connection string (port 6543, pgbouncer=true) for the running app;
+// `directUrl` should be the direct connection (port 5432), used only when
+// running migrations. Category "type" and similarly-constrained fields are
+// plain strings validated in the application layer rather than native enums.
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-1.0.x", "rhel-openssl-3.0.x"]
+}
+
+model Person {
+  id            Int            @id @default(autoincrement())
+  fullName      String
+  phone         String?
+  createdAt     DateTime       @default(now())
+  incomeRecords IncomeRecord[]
+}
+
+model Category {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  // "INCOME_ONLY" | "EXPENSE_ONLY" | "BOTH"
+  type           String
+  createdAt      DateTime        @default(now())
+  incomeRecords  IncomeRecord[]
+  expenseRecords ExpenseRecord[]
+}
+
+model IncomeRecord {
+  id               Int       @id @default(autoincrement())
+  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryId       Int?
+  isOneTime        Boolean   @default(false)
+  oneTimeLabel     String?
+  person           Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+  personId         Int?
+  gregorianDate    DateTime
+  parashaOverride  String?
+  pledgedAmount    Float
+  createdAt        DateTime  @default(now())
+  payments         Payment[]
+}
+
+model Payment {
+  id             Int          @id @default(autoincrement())
+  incomeRecord   IncomeRecord @relation(fields: [incomeRecordId], references: [id], onDelete: Cascade)
+  incomeRecordId Int
+  amount         Float
+  date           DateTime
+  // "CASH" | "BANK" | "CREDIT"
+  method         String?
+  createdAt      DateTime     @default(now())
+}
+
+model ExpenseRecord {
+  id               Int       @id @default(autoincrement())
+  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryId       Int?
+  description      String
+  amount           Float
+  gregorianDate    DateTime
+  parashaOverride  String?
+  invoiceImagePath String?
+  // "CASH" | "BANK" | "CREDIT"
+  paymentMethod    String?
+  createdAt        DateTime  @default(now())
+}

@@ -1,0 +1,18 @@
+node_modules/
+.env
+.env.local
+.env.production.local
+.claude/
+
+# server
+server/dev.db
+server/dev.db-journal
+server/uploads/*
+!server/uploads/.gitkeep
+
+# client
+client/dist/
+
+# editor/OS
+.DS_Store
+Thumbs.db
