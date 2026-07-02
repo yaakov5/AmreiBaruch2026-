@@ -1,8 +1,9 @@
 import { NavLink } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { supabase } from '../supabase';
+import { useAuth } from '../authContext';
 
-const links = [
+const baseLinks = [
   { to: '/', label: 'ראשי', end: true },
   { to: '/income', label: 'הכנסות' },
   { to: '/expenses', label: 'הוצאות' },
@@ -13,11 +14,9 @@ const links = [
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
+  const { email, isAdmin } = useAuth();
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setEmail(data?.user?.email || ''));
-  }, []);
+  const links = isAdmin ? [...baseLinks, { to: '/users', label: 'משתמשים' }] : baseLinks;
 
   return (
     <header className="app-nav">

@@ -51,6 +51,11 @@ export const api = {
   updatePerson: (id, data) => api.put(`/api/people/${id}`, data),
   deletePerson: (id) => api.del(`/api/people/${id}`),
 
+  // Allowed users (admin only)
+  getAllowedUsers: () => api.get('/api/allowed-users'),
+  addAllowedUser: (data) => api.post('/api/allowed-users', data),
+  deleteAllowedUser: (id) => api.del(`/api/allowed-users/${id}`),
+
   // Categories
   getCategories: () => api.get('/api/categories'),
   createCategory: (data) => api.post('/api/categories', data),

@@ -6,6 +6,7 @@ const path = require('path');
 
 const requireAuth = require('./middleware/auth');
 const authRouter = require('./routes/auth');
+const allowedUsersRouter = require('./routes/allowedUsers');
 const peopleRouter = require('./routes/people');
 const categoriesRouter = require('./routes/categories');
 const incomeRouter = require('./routes/income');
@@ -24,6 +25,7 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 app.use('/api', requireAuth);
 
 app.use('/api/auth', authRouter);
+app.use('/api/allowed-users', allowedUsersRouter);
 app.use('/api/people', peopleRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/income', incomeRouter);

@@ -7,6 +7,7 @@ import ExpensesPage from './pages/ExpensesPage.jsx';
 import CategoriesPage from './pages/CategoriesPage.jsx';
 import WeeklyReportPage from './pages/WeeklyReportPage.jsx';
 import ChecklistPage from './pages/ChecklistPage.jsx';
+import UsersPage from './pages/UsersPage.jsx';
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/reports/weekly" element={<WeeklyReportPage />} />
               <Route path="/reports/checklist" element={<ChecklistPage />} />
+              <Route path="/users" element={<UsersPage />} />
             </Routes>
           </main>
         </div>

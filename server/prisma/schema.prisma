@@ -24,6 +24,14 @@ model Person {
   incomeRecords IncomeRecord[]
 }
 
+// Approved users allowed to log in, managed from within the app by admins.
+model AllowedUser {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+}
+
 model Category {
   id             Int             @id @default(autoincrement())
   name           String          @unique

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { api } from '../api';
+import { AuthContext } from '../authContext';
 
 export default function AuthGate({ children }) {
   const [session, setSession] = useState(undefined); // undefined = loading
   const [allowed, setAllowed] = useState(null); // null = unknown, true/false
   const [checking, setChecking] = useState(false);
+  const [authInfo, setAuthInfo] = useState({ email: '', isAdmin: false });
 
   const [mode, setMode] = useState('signin'); // signin | signup
   const [email, setEmail] = useState('');
@@ -29,7 +31,10 @@ export default function AuthGate({ children }) {
     setChecking(true);
     api
       .checkAuth()
-      .then(() => setAllowed(true))
+      .then((info) => {
+        setAuthInfo({ email: info?.email || session.user.email, isAdmin: !!info?.isAdmin });
+        setAllowed(true);
+      })
       .catch(() => setAllowed(false))
       .finally(() => setChecking(false));
   }, [session]);
@@ -73,7 +78,9 @@ export default function AuthGate({ children }) {
   if (session === undefined) return null;
 
   // Signed in and allowed → show the app.
-  if (session && allowed === true) return children;
+  if (session && allowed === true) {
+    return <AuthContext.Provider value={authInfo}>{children}</AuthContext.Provider>;
+  }
 
   // Signed in but not on the allowlist.
   if (session && allowed === false && !checking) {
