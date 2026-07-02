@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import Modal from '../components/Modal.jsx';
+import WeekSelect from '../components/WeekSelect.jsx';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from '../constants';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -165,8 +166,9 @@ export default function IncomePage() {
           <button type="button" onClick={openAddForm}>הוספת תורם</button>
         </div>
         <div className="form-row">
+          <WeekSelect value={date} onChange={setDate} label="בחר שבת / פרשה" />
           <div className="field">
-            <label>תאריך (שבת)</label>
+            <label>או תאריך מדויק</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
           <div className="field">

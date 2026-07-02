@@ -79,6 +79,7 @@ export const api = {
 
   // Hebcal
   getHebcalInfo: (date) => api.get(`/api/hebcal/info${qs({ date })}`),
+  getHebcalWeeks: (count) => api.get(`/api/hebcal/weeks${qs({ count })}`),
 
   // Reports
   getPersonReport: (personId, params) => api.get(`/api/reports/person/${personId}${qs(params)}`),
