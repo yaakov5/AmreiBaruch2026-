@@ -1,20 +1,11 @@
+import { supabase } from './supabase';
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-const PASSWORD_KEY = 'app_password';
 
-export function getStoredPassword() {
-  return localStorage.getItem(PASSWORD_KEY) || '';
-}
-
-export function setStoredPassword(password) {
-  localStorage.setItem(PASSWORD_KEY, password);
-}
-
-export function clearStoredPassword() {
-  localStorage.removeItem(PASSWORD_KEY);
-}
-
-function authHeaders(extra) {
-  return { ...extra, 'x-app-password': getStoredPassword() };
+async function authHeaders(extra) {
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  return { ...extra, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 }
 
 async function handle(res) {
@@ -32,23 +23,24 @@ async function handle(res) {
   return res.json();
 }
 
-function json(method, url, body) {
+async function json(method, url, body) {
+  const headers = await authHeaders({ 'Content-Type': 'application/json' });
   return fetch(BASE_URL + url, {
     method,
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   }).then(handle);
 }
 
 export const api = {
-  get: (url) => fetch(BASE_URL + url, { headers: authHeaders() }).then(handle),
+  get: async (url) => fetch(BASE_URL + url, { headers: await authHeaders() }).then(handle),
   post: (url, body) => json('POST', url, body),
   put: (url, body) => json('PUT', url, body),
-  del: (url) => fetch(BASE_URL + url, { method: 'DELETE', headers: authHeaders() }).then(handle),
-  postForm: (url, formData) =>
-    fetch(BASE_URL + url, { method: 'POST', headers: authHeaders(), body: formData }).then(handle),
-  putForm: (url, formData) =>
-    fetch(BASE_URL + url, { method: 'PUT', headers: authHeaders(), body: formData }).then(handle),
+  del: async (url) => fetch(BASE_URL + url, { method: 'DELETE', headers: await authHeaders() }).then(handle),
+  postForm: async (url, formData) =>
+    fetch(BASE_URL + url, { method: 'POST', headers: await authHeaders(), body: formData }).then(handle),
+  putForm: async (url, formData) =>
+    fetch(BASE_URL + url, { method: 'PUT', headers: await authHeaders(), body: formData }).then(handle),
 
   // Auth
   checkAuth: () => api.get('/api/auth/check'),
