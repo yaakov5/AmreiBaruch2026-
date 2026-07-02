@@ -9,11 +9,9 @@ export default function AuthGate({ children }) {
   const [checking, setChecking] = useState(false);
   const [authInfo, setAuthInfo] = useState({ email: '', isAdmin: false });
 
-  const [mode, setMode] = useState('signin'); // signin | signup
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -51,20 +49,12 @@ export default function AuthGate({ children }) {
   const submitEmail = async (e) => {
     e.preventDefault();
     setError('');
-    setNotice('');
     setBusy(true);
     try {
-      if (mode === 'signup') {
-        const { error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-        setNotice('נשלח אימות למייל (אם נדרש). ניתן כעת להתחבר.');
-        setMode('signin');
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
     } catch (err) {
-      setError(err.message || 'שגיאה בהתחברות');
+      setError('אימייל או סיסמה שגויים, או שאין לך הרשאה. פנה לגבאי.');
     } finally {
       setBusy(false);
     }
@@ -100,14 +90,13 @@ export default function AuthGate({ children }) {
   // Signed in, still checking allowlist.
   if (session && checking) return null;
 
-  // Not signed in → login page.
+  // Not signed in → login page (no self-signup; accounts are created by the admin).
   return (
     <div className="auth-gate">
       <div className="auth-gate-card">
         <h1>קהילות אמרי ברוך</h1>
         <p className="page-subtitle">התחברות למערכת ניהול הכספים</p>
         {error && <div className="error-banner">{error}</div>}
-        {notice && <div className="add-toast">{notice}</div>}
 
         <button className="google-btn" onClick={signInGoogle}>
           התחברות עם Google
@@ -127,25 +116,17 @@ export default function AuthGate({ children }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              autoComplete="current-password"
             />
           </div>
           <button type="submit" disabled={busy} style={{ marginTop: 14 }}>
-            {mode === 'signup' ? 'יצירת חשבון' : 'כניסה'}
+            כניסה
           </button>
         </form>
 
-        <button
-          type="button"
-          className="link-btn"
-          onClick={() => {
-            setMode(mode === 'signup' ? 'signin' : 'signup');
-            setError('');
-            setNotice('');
-          }}
-        >
-          {mode === 'signup' ? 'כבר יש לי חשבון — כניסה' : 'אין לי חשבון — יצירת חשבון'}
-        </button>
+        <p className="muted" style={{ marginTop: 16, textAlign: 'center' }}>
+          אין לך גישה? פנה לגבאי כדי שיוסיף אותך.
+        </p>
       </div>
     </div>
   );
