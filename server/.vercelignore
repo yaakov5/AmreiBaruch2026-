@@ -1,0 +1,6 @@
+.env
+.env.local
+node_modules
+dev.db
+dev.db-journal
+uploads/*

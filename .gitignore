@@ -16,3 +16,6 @@ client/dist/
 # editor/OS
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*
