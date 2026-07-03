@@ -48,6 +48,7 @@ export const api = {
   // People
   getPeople: () => api.get('/api/people'),
   createPerson: (data) => api.post('/api/people', data),
+  bulkImportPeople: (people) => api.post('/api/people/bulk', { people }),
   updatePerson: (id, data) => api.put(`/api/people/${id}`, data),
   deletePerson: (id) => api.del(`/api/people/${id}`),
 
