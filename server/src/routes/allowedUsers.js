@@ -1,6 +1,6 @@
 const express = require('express');
 const prisma = require('../db');
-const { requireAdmin } = require('../middleware/auth');
+const { requireAdmin, invalidateAllowlistCache } = require('../middleware/auth');
 const { createOrUpdateAuthUser } = require('../supabaseAdmin');
 
 const router = express.Router();
@@ -36,6 +36,7 @@ router.post('/', requireAdmin, async (req, res) => {
       update: { name: name?.trim() || null },
       create: { email: clean, name: name?.trim() || null },
     });
+    invalidateAllowlistCache();
     res.status(201).json(user);
   } catch (err) {
     throw err;
@@ -45,6 +46,7 @@ router.post('/', requireAdmin, async (req, res) => {
 router.delete('/:id', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   await prisma.allowedUser.delete({ where: { id } });
+  invalidateAllowlistCache();
   res.status(204).end();
 });
 
