@@ -12,13 +12,7 @@ export default function WeekSelect({ value, onChange, label = 'שבת / פרשה
 
   const toISO = (d) => new Date(d).toISOString().slice(0, 10);
 
-  const fmt = (w) => {
-    const d = new Date(w.shabbatDate);
-    const day = d.getDate();
-    const month = d.getMonth() + 1;
-    const parasha = (w.parasha || '').replace('פָּרָשַׁת ', 'פרשת ') || '—';
-    return `${parasha} · ${day}.${month}`;
-  };
+  const fmt = (w) => (w.parasha || '').replace('פָּרָשַׁת ', 'פרשת ') || '—';
 
   return (
     <div className="field">

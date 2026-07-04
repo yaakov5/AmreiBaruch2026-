@@ -167,18 +167,6 @@ export default function IncomePage() {
         </div>
         <div className="form-row">
           <WeekSelect value={date} onChange={setDate} label="בחר שבת / פרשה" />
-          <div className="field">
-            <label>או תאריך מדויק</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>פרשת השבוע (ניתן לערוך)</label>
-            <input
-              placeholder={hebInfo?.parasha || ''}
-              value={parashaOverride}
-              onChange={(e) => setParashaOverride(e.target.value)}
-            />
-          </div>
         </div>
         {hebInfo && (
           <div className="hebrew-date-box">
@@ -317,8 +305,9 @@ export default function IncomePage() {
                   <td>{paid}</td>
                   <td>{balance}</td>
                   <td>
-                    <button className="small secondary" onClick={() => openPaymentsModal(r)}>
-                      תשלומים{r.payments.length > 0 ? ` (${r.payments.length})` : ''}
+                    <button className="pay-btn" onClick={() => openPaymentsModal(r)}>
+                      תשלומים
+                      {r.payments.length > 0 && <span className="pay-count">{r.payments.length}</span>}
                     </button>
                   </td>
                   <td className="actions-cell">
