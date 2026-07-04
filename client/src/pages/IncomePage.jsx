@@ -182,7 +182,7 @@ export default function IncomePage() {
         </div>
         {hebInfo && (
           <div className="hebrew-date-box">
-            תאריך עברי: {hebInfo.hebrewDate} &nbsp;·&nbsp; פרשה: {parashaOverride || hebInfo.parasha || '—'}
+            פרשה: {parashaOverride || hebInfo.parasha || '—'}
           </div>
         )}
       </div>
