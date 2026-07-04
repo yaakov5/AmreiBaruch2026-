@@ -32,6 +32,7 @@ export default function PeopleSection() {
   const [editForm, setEditForm] = useState(emptyForm);
   const [selectedPerson, setSelectedPerson] = useState(null);
   const [personReport, setPersonReport] = useState(null);
+  const [search, setSearch] = useState('');
 
   const load = () => api.getPeople().then(setPeople).catch((e) => setError(e.message));
 
@@ -120,6 +121,15 @@ export default function PeopleSection() {
     api.getPersonReport(person.id, {}).then(setPersonReport).catch((e) => setError(e.message));
   };
 
+  const q = search.trim().toLowerCase();
+  const filteredPeople = q
+    ? people.filter(
+        (p) =>
+          p.fullName.toLowerCase().includes(q) ||
+          (p.phone || '').toLowerCase().includes(q)
+      )
+    : people;
+
   return (
     <div className="card">
       <div className="card-title-row">
@@ -146,6 +156,15 @@ export default function PeopleSection() {
       {error && <div className="error-banner">{error}</div>}
       {notice && <div className="add-toast">{notice}</div>}
 
+      <div className="field" style={{ marginBottom: 14, maxWidth: 320 }}>
+        <input
+          type="search"
+          placeholder="חיפוש לפי שם או טלפון…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
       <div className="table-wrap">
         <table>
           <thead>
@@ -156,7 +175,7 @@ export default function PeopleSection() {
             </tr>
           </thead>
           <tbody>
-            {people.map((p) =>
+            {filteredPeople.map((p) =>
               editingId === p.id ? (
                 <tr key={p.id}>
                   <td>
@@ -187,10 +206,14 @@ export default function PeopleSection() {
                 </tr>
               )
             )}
-            {people.length === 0 && (
+            {filteredPeople.length === 0 && (
               <tr>
                 <td colSpan={3}>
-                  <div className="empty-state">אין אנשים עדיין — הוסיפו את החבר הראשון למעלה</div>
+                  <div className="empty-state">
+                    {people.length === 0
+                      ? 'אין אנשים עדיין — הוסיפו את החבר הראשון למעלה'
+                      : 'לא נמצאו תוצאות לחיפוש'}
+                  </div>
                 </td>
               </tr>
             )}
