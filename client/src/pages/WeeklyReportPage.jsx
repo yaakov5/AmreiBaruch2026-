@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import WeekSelect from '../components/WeekSelect.jsx';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -34,10 +35,7 @@ export default function WeeklyReportPage() {
             </select>
           </div>
           {mode === 'WEEK' ? (
-            <div className="field">
-              <label>תאריך בתוך השבוע</label>
-              <input type="date" value={weekOf} onChange={(e) => setWeekOf(e.target.value)} />
-            </div>
+            <WeekSelect value={weekOf} onChange={setWeekOf} label="בחר פרשה" />
           ) : (
             <>
               <div className="field">
@@ -53,7 +51,7 @@ export default function WeeklyReportPage() {
         </div>
         {report?.meta.mode === 'week' && (
           <div className="hebrew-date-box">
-            תאריך עברי: {report.meta.hebrewDate} &nbsp;·&nbsp; פרשה: {report.meta.parasha || '—'}
+            פרשה: {report.meta.parasha || '—'}
           </div>
         )}
       </div>
