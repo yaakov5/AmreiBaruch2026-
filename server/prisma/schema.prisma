@@ -29,6 +29,8 @@ model AllowedUser {
   id        Int      @id @default(autoincrement())
   email     String   @unique
   name      String?
+  // Allowed tab keys (e.g. income, expenses...). Empty = all tabs.
+  tabs      String[] @default([])
   createdAt DateTime @default(now())
 }
 

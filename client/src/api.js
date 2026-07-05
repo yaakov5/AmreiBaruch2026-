@@ -55,6 +55,7 @@ export const api = {
   // Allowed users (admin only)
   getAllowedUsers: () => api.get('/api/allowed-users'),
   addAllowedUser: (data) => api.post('/api/allowed-users', data),
+  updateAllowedUser: (id, data) => api.put(`/api/allowed-users/${id}`, data),
   deleteAllowedUser: (id) => api.del(`/api/allowed-users/${id}`),
 
   // Categories

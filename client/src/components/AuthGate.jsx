@@ -7,7 +7,7 @@ export default function AuthGate({ children }) {
   const [session, setSession] = useState(undefined); // undefined = loading
   const [allowed, setAllowed] = useState(null); // null = unknown, true/false
   const [checking, setChecking] = useState(false);
-  const [authInfo, setAuthInfo] = useState({ email: '', isAdmin: false });
+  const [authInfo, setAuthInfo] = useState({ email: '', isAdmin: false, tabs: [] });
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +30,11 @@ export default function AuthGate({ children }) {
     api
       .checkAuth()
       .then((info) => {
-        setAuthInfo({ email: info?.email || session.user.email, isAdmin: !!info?.isAdmin });
+        setAuthInfo({
+          email: info?.email || session.user.email,
+          isAdmin: !!info?.isAdmin,
+          tabs: info?.tabs || [],
+        });
         setAllowed(true);
       })
       .catch(() => setAllowed(false))

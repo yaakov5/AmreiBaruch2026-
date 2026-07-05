@@ -1,5 +1,6 @@
 const { createClient } = require('@supabase/supabase-js');
 const prisma = require('../db');
+const { ALL_TABS } = require('../tabs');
 
 // Supabase client used only to validate a user's access token.
 const supabase =
@@ -8,14 +9,11 @@ const supabase =
     : null;
 
 // In-memory caches (persist across requests on a warm serverless instance).
-// Avoids hitting Supabase Auth + the DB on every single API call.
 const TOKEN_TTL_MS = 5 * 60 * 1000;
-const ALLOWLIST_TTL_MS = 60 * 1000;
+const USERS_TTL_MS = 60 * 1000;
 const tokenCache = new Map(); // token -> { email, expires }
-let allowlistCache = { emails: null, expires: 0 };
+let usersCache = { map: null, expires: 0 }; // email -> tabs[]
 
-// Bootstrap admins (comma-separated env). Admins can always log in and are
-// the only ones allowed to manage the approved-users list.
 function adminEmails() {
   return (process.env.ADMIN_EMAILS || '')
     .split(',')
@@ -23,30 +21,19 @@ function adminEmails() {
     .filter(Boolean);
 }
 
-async function allowlistEmails() {
+async function allowedUsersMap() {
   const now = Date.now();
-  if (allowlistCache.emails && allowlistCache.expires > now) {
-    return allowlistCache.emails;
-  }
-  const rows = await prisma.allowedUser.findMany({ select: { email: true } });
-  const emails = new Set(rows.map((r) => r.email.toLowerCase()));
-  allowlistCache = { emails, expires: now + ALLOWLIST_TTL_MS };
-  return emails;
+  if (usersCache.map && usersCache.expires > now) return usersCache.map;
+  const rows = await prisma.allowedUser.findMany({ select: { email: true, tabs: true } });
+  const map = new Map(rows.map((r) => [r.email.toLowerCase(), r.tabs || []]));
+  usersCache = { map, expires: now + USERS_TTL_MS };
+  return map;
 }
 
-async function isEmailAllowed(email) {
-  if (adminEmails().includes(email)) return true;
-  const emails = await allowlistEmails();
-  return emails.has(email);
-}
-
-// Resolve the email for a token, using a short-lived cache to skip repeated
-// network calls to Supabase Auth for the same token.
 async function emailForToken(token) {
   const now = Date.now();
   const cached = tokenCache.get(token);
   if (cached && cached.expires > now) return cached.email;
-
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data?.user) return null;
   const email = (data.user.email || '').toLowerCase();
@@ -54,12 +41,10 @@ async function emailForToken(token) {
   return email;
 }
 
-// Verifies the Supabase bearer token and enforces the allowlist (admins in
-// ADMIN_EMAILS, plus anyone in the AllowedUser table). If Supabase auth
-// isn't configured (local dev without keys), the gate is disabled.
 async function requireAuth(req, res, next) {
   if (!supabase) {
     req.isAdmin = true;
+    req.tabs = ALL_TABS;
     return next();
   }
 
@@ -74,12 +59,18 @@ async function requireAuth(req, res, next) {
     if (!email) {
       return res.status(401).json({ error: 'התחברות לא תקינה' });
     }
-    if (!(await isEmailAllowed(email))) {
+
+    const isAdmin = adminEmails().includes(email);
+    const users = await allowedUsersMap();
+    if (!isAdmin && !users.has(email)) {
       return res.status(403).json({ error: 'אין לך הרשאה לגשת למערכת' });
     }
 
+    const stored = users.get(email) || [];
     req.userEmail = email;
-    req.isAdmin = adminEmails().includes(email);
+    req.isAdmin = isAdmin;
+    // Admin sees all; a user with no configured tabs also sees all.
+    req.tabs = isAdmin || stored.length === 0 ? ALL_TABS : stored;
     next();
   } catch (err) {
     res.status(401).json({ error: 'התחברות לא תקינה' });
@@ -91,9 +82,8 @@ function requireAdmin(req, res, next) {
   res.status(403).json({ error: 'נדרשת הרשאת מנהל' });
 }
 
-// Called after the admin list changes so the next request sees it immediately.
 function invalidateAllowlistCache() {
-  allowlistCache = { emails: null, expires: 0 };
+  usersCache = { map: null, expires: 0 };
 }
 
 module.exports = requireAuth;

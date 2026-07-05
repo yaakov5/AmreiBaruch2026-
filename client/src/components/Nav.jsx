@@ -2,21 +2,14 @@ import { NavLink } from 'react-router-dom';
 import { useState } from 'react';
 import { supabase } from '../supabase';
 import { useAuth } from '../authContext';
-
-const baseLinks = [
-  { to: '/', label: 'ראשי', end: true },
-  { to: '/income', label: 'הכנסות' },
-  { to: '/expenses', label: 'הוצאות' },
-  { to: '/categories', label: 'קטגוריות' },
-  { to: '/reports/weekly', label: 'דוח שבועי' },
-  { to: '/reports/checklist', label: "צ'קליסט שבועי" },
-];
+import { TABS } from '../constants';
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
-  const { email, isAdmin } = useAuth();
+  const { email, isAdmin, tabs } = useAuth();
 
-  const links = isAdmin ? [...baseLinks, { to: '/users', label: 'משתמשים' }] : baseLinks;
+  const allowed = isAdmin ? TABS : TABS.filter((t) => tabs.includes(t.key));
+  const links = isAdmin ? [...allowed, { to: '/users', label: 'משתמשים' }] : allowed;
 
   return (
     <header className="app-nav">
