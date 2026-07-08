@@ -78,6 +78,8 @@ export const api = {
   createExpense: (formData) => api.postForm('/api/expenses', formData),
   updateExpense: (id, formData) => api.putForm(`/api/expenses/${id}`, formData),
   deleteExpense: (id) => api.del(`/api/expenses/${id}`),
+  addExpensePayment: (expenseId, data) => api.post(`/api/expenses/${expenseId}/payments`, data),
+  deleteExpensePayment: (paymentId) => api.del(`/api/expenses/payments/${paymentId}`),
 
   // Hebcal
   getHebcalInfo: (date) => api.get(`/api/hebcal/info${qs({ date })}`),

@@ -71,8 +71,8 @@ model Payment {
 }
 
 model ExpenseRecord {
-  id               Int       @id @default(autoincrement())
-  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  id               Int              @id @default(autoincrement())
+  category         Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   categoryId       Int?
   description      String
   amount           Float
@@ -81,5 +81,17 @@ model ExpenseRecord {
   invoiceImagePath String?
   // "CASH" | "BANK" | "CREDIT"
   paymentMethod    String?
-  createdAt        DateTime  @default(now())
+  createdAt        DateTime         @default(now())
+  payments         ExpensePayment[]
+}
+
+model ExpensePayment {
+  id              Int           @id @default(autoincrement())
+  expenseRecord   ExpenseRecord @relation(fields: [expenseRecordId], references: [id], onDelete: Cascade)
+  expenseRecordId Int
+  amount          Float
+  date            DateTime
+  // "CASH" | "BANK" | "CREDIT"
+  method          String?
+  createdAt       DateTime      @default(now())
 }
