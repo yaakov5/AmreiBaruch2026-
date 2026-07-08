@@ -24,6 +24,9 @@ export default function ExpensesPage() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const [fileInputKey, setFileInputKey] = useState(0);
+  const [editId, setEditId] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [editFileKey, setEditFileKey] = useState(0);
 
   const expenseCategories = categories.filter((c) => c.type === 'EXPENSE_ONLY' || c.type === 'BOTH');
 
@@ -71,6 +74,41 @@ export default function ExpensesPage() {
       else setFilterWeek(form.date);
     } catch (e) {
       setError(e.message);
+    }
+  };
+
+  const openEdit = (ex) => {
+    setError('');
+    setEditForm({
+      categoryId: ex.categoryId ? String(ex.categoryId) : '',
+      description: ex.description || '',
+      amount: String(ex.amount),
+      date: ex.gregorianDate.slice(0, 10),
+      paymentMethod: ex.paymentMethod || 'CASH',
+      invoice: null,
+    });
+    setEditFileKey((k) => k + 1);
+    setEditId(ex.id);
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      if (!editForm.description.trim()) throw new Error('יש להזין תיאור');
+      if (!editForm.amount) throw new Error('יש להזין סכום');
+      const fd = new FormData();
+      fd.append('categoryId', editForm.categoryId || '');
+      fd.append('description', editForm.description);
+      fd.append('amount', editForm.amount);
+      fd.append('gregorianDate', editForm.date);
+      fd.append('paymentMethod', editForm.paymentMethod);
+      if (editForm.invoice) fd.append('invoice', editForm.invoice);
+      await api.updateExpense(editId, fd);
+      setEditId(null);
+      load();
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -197,6 +235,7 @@ export default function ExpensesPage() {
                   )}
                 </td>
                 <td className="actions-cell">
+                  <button className="small secondary" onClick={() => openEdit(ex)}>עריכה</button>
                   <button className="small danger" onClick={() => remove(ex.id)}>מחיקה</button>
                 </td>
               </tr>
@@ -212,6 +251,69 @@ export default function ExpensesPage() {
         </table>
         </div>
       </div>
+
+      <Modal open={!!editId} onClose={() => setEditId(null)} title="עריכת הוצאה">
+        {editForm && (
+          <>
+            {error && <div className="error-banner">{error}</div>}
+            <form onSubmit={saveEdit}>
+              <div className="form-row">
+                <div className="field">
+                  <label>קטגוריה</label>
+                  <select value={editForm.categoryId} onChange={(e) => setEditForm({ ...editForm, categoryId: e.target.value })}>
+                    <option value="">— ללא קטגוריה —</option>
+                    {expenseCategories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>תיאור</label>
+                  <input value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label>סכום</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editForm.amount}
+                    onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>תאריך</label>
+                  <input type="date" value={editForm.date} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label>אופן תשלום</label>
+                  <select value={editForm.paymentMethod} onChange={(e) => setEditForm({ ...editForm, paymentMethod: e.target.value })}>
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m.value} value={m.value}>{m.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label>החלפת תמונת חשבונית (אופציונלי)</label>
+                  <input
+                    key={editFileKey}
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={(e) => setEditForm({ ...editForm, invoice: e.target.files[0] })}
+                  />
+                </div>
+              </div>
+              <div className="form-row" style={{ justifyContent: 'flex-end' }}>
+                <button type="button" className="secondary" onClick={() => setEditId(null)}>ביטול</button>
+                <button type="submit">שמירה</button>
+              </div>
+            </form>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

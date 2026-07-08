@@ -30,6 +30,8 @@ export default function IncomePage() {
   const [justAdded, setJustAdded] = useState(false);
   const [paymentsModalId, setPaymentsModalId] = useState(null);
   const [paymentDraft, setPaymentDraft] = useState({ amount: '', method: 'CASH' });
+  const [editRecord, setEditRecord] = useState(null);
+  const [editForm, setEditForm] = useState(null);
 
   const paymentsModalRecord = records.find((r) => r.id === paymentsModalId) || null;
 
@@ -117,6 +119,41 @@ export default function IncomePage() {
       loadWeek();
     } catch (e) {
       setError(e.message);
+    }
+  };
+
+  const openEdit = (r) => {
+    setError('');
+    setEditForm({
+      categoryChoice: r.isOneTime ? 'ONE_TIME' : r.categoryId ? String(r.categoryId) : '',
+      oneTimeLabel: r.oneTimeLabel || '',
+      personChoice: r.personId ? String(r.personId) : '',
+      pledgedAmount: String(r.pledgedAmount),
+      gregorianDate: r.gregorianDate.slice(0, 10),
+    });
+    setEditRecord(r);
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const isOneTime = editForm.categoryChoice === 'ONE_TIME';
+      if (!isOneTime && !editForm.categoryChoice) throw new Error('יש לבחור קטגוריה');
+      if (isOneTime && !editForm.oneTimeLabel.trim()) throw new Error('יש להזין תיאור');
+      if (!editForm.pledgedAmount) throw new Error('יש להזין סכום התחייבות');
+      await api.updateIncome(editRecord.id, {
+        categoryId: isOneTime ? null : Number(editForm.categoryChoice),
+        isOneTime,
+        oneTimeLabel: isOneTime ? editForm.oneTimeLabel : null,
+        personId: editForm.personChoice ? Number(editForm.personChoice) : null,
+        gregorianDate: editForm.gregorianDate,
+        pledgedAmount: Number(editForm.pledgedAmount),
+      });
+      setEditRecord(null);
+      loadWeek();
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -311,6 +348,7 @@ export default function IncomePage() {
                     </button>
                   </td>
                   <td className="actions-cell">
+                    <button className="small secondary" onClick={() => openEdit(r)}>עריכה</button>
                     <button className="small danger" onClick={() => removeRecord(r.id)}>מחיקה</button>
                   </td>
                 </tr>
@@ -327,6 +365,75 @@ export default function IncomePage() {
         </table>
         </div>
       </div>
+
+      <Modal open={!!editRecord} onClose={() => setEditRecord(null)} title="עריכת הכנסה">
+        {editRecord && editForm && (
+          <>
+            {error && <div className="error-banner">{error}</div>}
+            <form onSubmit={saveEdit}>
+              <div className="form-row">
+                <div className="field">
+                  <label>קטגוריה</label>
+                  <select
+                    value={editForm.categoryChoice}
+                    onChange={(e) => setEditForm({ ...editForm, categoryChoice: e.target.value })}
+                  >
+                    <option value="">— בחר קטגוריה —</option>
+                    <option value="ONE_TIME">חד פעמי</option>
+                    {incomeCategories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+                {editForm.categoryChoice === 'ONE_TIME' && (
+                  <div className="field">
+                    <label>תיאור</label>
+                    <input
+                      value={editForm.oneTimeLabel}
+                      onChange={(e) => setEditForm({ ...editForm, oneTimeLabel: e.target.value })}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label>תורם</label>
+                  <select
+                    value={editForm.personChoice}
+                    onChange={(e) => setEditForm({ ...editForm, personChoice: e.target.value })}
+                  >
+                    <option value="">— ללא תורם —</option>
+                    {people.map((p) => (
+                      <option key={p.id} value={p.id}>{p.fullName}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>סכום התחייבות</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editForm.pledgedAmount}
+                    onChange={(e) => setEditForm({ ...editForm, pledgedAmount: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>תאריך</label>
+                  <input
+                    type="date"
+                    value={editForm.gregorianDate}
+                    onChange={(e) => setEditForm({ ...editForm, gregorianDate: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="form-row" style={{ justifyContent: 'flex-end' }}>
+                <button type="button" className="secondary" onClick={() => setEditRecord(null)}>ביטול</button>
+                <button type="submit">שמירה</button>
+              </div>
+            </form>
+          </>
+        )}
+      </Modal>
 
       <Modal
         open={!!paymentsModalRecord}
