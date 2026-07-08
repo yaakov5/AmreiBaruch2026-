@@ -62,11 +62,11 @@ export default function WeeklyReportPage() {
             <div className="summary-bar">
               <div className="summary-item positive">
                 <div className="value">{report.totals.income}</div>
-                <div className="label">סה"כ הכנסות</div>
+                <div className="label">סה"כ שהתקבל</div>
               </div>
               <div className="summary-item negative">
                 <div className="value">{report.totals.expense}</div>
-                <div className="label">סה"כ הוצאות</div>
+                <div className="label">סה"כ ששולם</div>
               </div>
               <div className={`summary-item ${report.totals.net >= 0 ? 'positive' : 'negative'}`}>
                 <div className="value">{report.totals.net}</div>
@@ -118,6 +118,7 @@ export default function WeeklyReportPage() {
                     <th>קטגוריה</th>
                     <th>תיאור</th>
                     <th>סכום</th>
+                    <th>שולם</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -126,11 +127,12 @@ export default function WeeklyReportPage() {
                       <td>{r.categoryName}</td>
                       <td>{r.description}</td>
                       <td>{r.amount}</td>
+                      <td>{r.paid}</td>
                     </tr>
                   ))}
                   {report.expenseTable.length === 0 && (
                     <tr>
-                      <td colSpan={3}>
+                      <td colSpan={4}>
                         <div className="empty-state">אין הוצאות בתקופה זו</div>
                       </td>
                     </tr>

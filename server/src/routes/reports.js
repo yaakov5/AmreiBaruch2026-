@@ -108,7 +108,7 @@ router.get('/weekly', async (req, res) => {
     }),
     prisma.expenseRecord.findMany({
       where: { gregorianDate: expenseDateFilter },
-      include: { category: true },
+      include: { category: true, payments: true },
       orderBy: { gregorianDate: 'asc' },
     }),
   ]);
@@ -127,11 +127,13 @@ router.get('/weekly', async (req, res) => {
     categoryName: r.category?.name || '—',
     description: r.description,
     amount: r.amount,
+    paid: sumPayments(r),
     date: r.gregorianDate,
   }));
 
-  const totalIncome = incomeTable.reduce((s, r) => s + r.pledged, 0);
-  const totalExpense = expenseTable.reduce((s, r) => s + r.amount, 0);
+  // Totals reflect actual cash: money received vs. money paid out.
+  const totalIncome = incomeTable.reduce((s, r) => s + r.paid, 0);
+  const totalExpense = expenseTable.reduce((s, r) => s + r.paid, 0);
 
   res.json({
     meta,
