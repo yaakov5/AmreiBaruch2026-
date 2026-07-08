@@ -174,9 +174,8 @@ export default function ExpensesPage() {
           <h3 style={{ margin: 0 }}>הוצאות לשבוע נבחר</h3>
           <button type="button" onClick={openAddForm}>הוספת הוצאה</button>
         </div>
-        <div className="field" style={{ maxWidth: 220 }}>
-          <label>שבוע לתצוגה</label>
-          <input type="date" value={filterWeek} onChange={(e) => setFilterWeek(e.target.value)} />
+        <div style={{ maxWidth: 260 }}>
+          <WeekSelect value={filterWeek} onChange={setFilterWeek} label="בחר פרשה לתצוגה" />
         </div>
       </div>
 
