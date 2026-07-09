@@ -108,7 +108,7 @@ router.get('/weekly', async (req, res) => {
     }),
     prisma.expenseRecord.findMany({
       where: { gregorianDate: expenseDateFilter },
-      include: { category: true },
+      include: { category: true, payments: true },
       orderBy: { gregorianDate: 'asc' },
     }),
   ]);
@@ -127,20 +127,25 @@ router.get('/weekly', async (req, res) => {
     categoryName: r.category?.name || '—',
     description: r.description,
     amount: r.amount,
+    paid: sumPayments(r),
     date: r.gregorianDate,
   }));
 
-  const totalIncome = incomeTable.reduce((s, r) => s + r.pledged, 0);
-  const totalExpense = expenseTable.reduce((s, r) => s + r.amount, 0);
+  const totalPledged = incomeTable.reduce((s, r) => s + r.pledged, 0);
+  const totalReceived = incomeTable.reduce((s, r) => s + r.paid, 0);
+  const totalBills = expenseTable.reduce((s, r) => s + r.amount, 0);
+  const totalPaid = expenseTable.reduce((s, r) => s + r.paid, 0);
 
   res.json({
     meta,
     incomeTable,
     expenseTable,
     totals: {
-      income: totalIncome,
-      expense: totalExpense,
-      net: totalIncome - totalExpense,
+      pledged: totalPledged, // income committed (sales)
+      income: totalReceived, // income actually received (transactions)
+      bills: totalBills, // expense committed (sales)
+      expense: totalPaid, // expense actually paid (transactions)
+      net: totalReceived - totalPaid,
     },
   });
 });
@@ -153,7 +158,14 @@ router.get('/checklist', async (req, res) => {
 
   const [categories, incomeRecords] = await Promise.all([
     prisma.category.findMany({
-      where: { type: { in: ['INCOME_ONLY', 'BOTH'] } },
+      where: {
+        type: { in: ['INCOME_ONLY', 'BOTH'] },
+        // Fixed categories every week; one-time categories only in their week.
+        OR: [
+          { recurrence: 'FIXED' },
+          { recurrence: 'ONE_TIME', weekDate: { gte: start, lte: end } },
+        ],
+      },
       orderBy: { name: 'asc' },
     }),
     prisma.incomeRecord.findMany({
@@ -169,7 +181,7 @@ router.get('/checklist', async (req, res) => {
     const contributors = matches.filter((r) => r.personId).map((r) => r.person.fullName);
     rows.push({
       label: cat.name,
-      isOneTime: false,
+      isOneTime: cat.recurrence === 'ONE_TIME',
       hasContributor: contributors.length > 0,
       contributors,
     });

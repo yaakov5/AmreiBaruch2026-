@@ -21,7 +21,7 @@ export default function DashboardPage() {
         <p className="page-subtitle">מצב כספי שבועי</p>
         {weekly?.meta.mode === 'week' && (
           <div className="hebrew-date-box">
-            {weekly.meta.hebrewDate} &nbsp;·&nbsp; פרשת השבוע: {weekly.meta.parasha || '—'}
+            פרשת השבוע: {weekly.meta.parasha || '—'}
           </div>
         )}
       </div>

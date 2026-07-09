@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import WeekSelect from '../components/WeekSelect.jsx';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -34,10 +35,7 @@ export default function WeeklyReportPage() {
             </select>
           </div>
           {mode === 'WEEK' ? (
-            <div className="field">
-              <label>תאריך בתוך השבוע</label>
-              <input type="date" value={weekOf} onChange={(e) => setWeekOf(e.target.value)} />
-            </div>
+            <WeekSelect value={weekOf} onChange={setWeekOf} label="בחר פרשה" />
           ) : (
             <>
               <div className="field">
@@ -53,7 +51,7 @@ export default function WeeklyReportPage() {
         </div>
         {report?.meta.mode === 'week' && (
           <div className="hebrew-date-box">
-            תאריך עברי: {report.meta.hebrewDate} &nbsp;·&nbsp; פרשה: {report.meta.parasha || '—'}
+            פרשה: {report.meta.parasha || '—'}
           </div>
         )}
       </div>
@@ -62,13 +60,21 @@ export default function WeeklyReportPage() {
         <>
           <div className="card">
             <div className="summary-bar">
+              <div className="summary-item">
+                <div className="value">{report.totals.pledged}</div>
+                <div className="label">סה"כ התחייבויות</div>
+              </div>
               <div className="summary-item positive">
                 <div className="value">{report.totals.income}</div>
-                <div className="label">סה"כ הכנסות</div>
+                <div className="label">סה"כ שהתקבל</div>
+              </div>
+              <div className="summary-item">
+                <div className="value">{report.totals.bills}</div>
+                <div className="label">סה"כ הוצאות (התחייבות)</div>
               </div>
               <div className="summary-item negative">
                 <div className="value">{report.totals.expense}</div>
-                <div className="label">סה"כ הוצאות</div>
+                <div className="label">סה"כ ששולם</div>
               </div>
               <div className={`summary-item ${report.totals.net >= 0 ? 'positive' : 'negative'}`}>
                 <div className="value">{report.totals.net}</div>
@@ -88,6 +94,7 @@ export default function WeeklyReportPage() {
                     <th>תורם</th>
                     <th>התחייבות</th>
                     <th>שולם</th>
+                    <th>יתרה</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -97,11 +104,12 @@ export default function WeeklyReportPage() {
                       <td>{r.personName}</td>
                       <td>{r.pledged}</td>
                       <td>{r.paid}</td>
+                      <td>{r.pledged - r.paid}</td>
                     </tr>
                   ))}
                   {report.incomeTable.length === 0 && (
                     <tr>
-                      <td colSpan={4}>
+                      <td colSpan={5}>
                         <div className="empty-state">אין הכנסות בתקופה זו</div>
                       </td>
                     </tr>
@@ -120,6 +128,8 @@ export default function WeeklyReportPage() {
                     <th>קטגוריה</th>
                     <th>תיאור</th>
                     <th>סכום</th>
+                    <th>שולם</th>
+                    <th>יתרה</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,11 +138,13 @@ export default function WeeklyReportPage() {
                       <td>{r.categoryName}</td>
                       <td>{r.description}</td>
                       <td>{r.amount}</td>
+                      <td>{r.paid}</td>
+                      <td>{r.amount - r.paid}</td>
                     </tr>
                   ))}
                   {report.expenseTable.length === 0 && (
                     <tr>
-                      <td colSpan={3}>
+                      <td colSpan={5}>
                         <div className="empty-state">אין הוצאות בתקופה זו</div>
                       </td>
                     </tr>

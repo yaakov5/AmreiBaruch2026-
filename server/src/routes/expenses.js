@@ -17,6 +17,11 @@ const upload = multer({
   },
 });
 
+const includeFull = {
+  category: true,
+  payments: { orderBy: { date: 'asc' } },
+};
+
 function weekRange(dateStr) {
   const { shabbatOfWeek } = require('../hebcal');
   const sat = shabbatOfWeek(new Date(dateStr));
@@ -47,14 +52,22 @@ router.get('/', async (req, res) => {
 
   const records = await prisma.expenseRecord.findMany({
     where,
-    include: { category: true },
+    include: includeFull,
     orderBy: { gregorianDate: 'desc' },
   });
   res.json(records);
 });
 
 router.post('/', upload.single('invoice'), async (req, res) => {
-  const { categoryId, description, amount, gregorianDate, parashaOverride, paymentMethod } = req.body;
+  const {
+    categoryId,
+    description,
+    amount,
+    gregorianDate,
+    parashaOverride,
+    firstPayment,
+    firstPaymentMethod,
+  } = req.body;
   if (!description || !description.trim()) {
     return res.status(400).json({ error: 'תיאור הוא שדה חובה' });
   }
@@ -74,12 +87,23 @@ router.post('/', upload.single('invoice'), async (req, res) => {
         amount: Number(amount),
         gregorianDate: new Date(gregorianDate),
         parashaOverride: parashaOverride?.trim() || null,
-        paymentMethod: paymentMethod || null,
         invoiceImagePath,
       },
-      include: { category: true },
     });
-    res.status(201).json(record);
+
+    if (firstPayment && !Number.isNaN(Number(firstPayment)) && Number(firstPayment) > 0) {
+      await prisma.expensePayment.create({
+        data: {
+          expenseRecordId: record.id,
+          amount: Number(firstPayment),
+          date: new Date(gregorianDate),
+          method: firstPaymentMethod || null,
+        },
+      });
+    }
+
+    const full = await prisma.expenseRecord.findUnique({ where: { id: record.id }, include: includeFull });
+    res.status(201).json(full);
   } catch (err) {
     res.status(500).json({ error: err.message || 'שגיאת שרת' });
   }
@@ -87,7 +111,7 @@ router.post('/', upload.single('invoice'), async (req, res) => {
 
 router.put('/:id', upload.single('invoice'), async (req, res) => {
   const id = Number(req.params.id);
-  const { categoryId, description, amount, gregorianDate, parashaOverride, removeInvoice, paymentMethod } = req.body;
+  const { categoryId, description, amount, gregorianDate, parashaOverride, removeInvoice } = req.body;
 
   const existing = await prisma.expenseRecord.findUnique({ where: { id } });
   if (!existing) return res.status(404).end();
@@ -110,10 +134,9 @@ router.put('/:id', upload.single('invoice'), async (req, res) => {
         amount: amount !== undefined ? Number(amount) : undefined,
         gregorianDate: gregorianDate ? new Date(gregorianDate) : undefined,
         parashaOverride: parashaOverride?.trim() || null,
-        paymentMethod: paymentMethod !== undefined ? paymentMethod || null : undefined,
         invoiceImagePath,
       },
-      include: { category: true },
+      include: includeFull,
     });
     res.json(record);
   } catch (err) {
@@ -129,6 +152,37 @@ router.delete('/:id', async (req, res) => {
   }
   await prisma.expenseRecord.delete({ where: { id } });
   res.status(204).end();
+});
+
+// Payments (transactions) against an expense.
+router.post('/:id/payments', async (req, res) => {
+  const expenseRecordId = Number(req.params.id);
+  const { amount, date, method } = req.body;
+  if (amount === undefined || Number.isNaN(Number(amount))) {
+    return res.status(400).json({ error: 'סכום תשלום אינו תקין' });
+  }
+  await prisma.expensePayment.create({
+    data: {
+      expenseRecordId,
+      amount: Number(amount),
+      date: date ? new Date(date) : new Date(),
+      method: method || null,
+    },
+  });
+  const record = await prisma.expenseRecord.findUnique({ where: { id: expenseRecordId }, include: includeFull });
+  res.status(201).json(record);
+});
+
+router.delete('/payments/:paymentId', async (req, res) => {
+  const paymentId = Number(req.params.paymentId);
+  const payment = await prisma.expensePayment.findUnique({ where: { id: paymentId } });
+  if (!payment) return res.status(404).end();
+  await prisma.expensePayment.delete({ where: { id: paymentId } });
+  const record = await prisma.expenseRecord.findUnique({
+    where: { id: payment.expenseRecordId },
+    include: includeFull,
+  });
+  res.json(record);
 });
 
 module.exports = router;

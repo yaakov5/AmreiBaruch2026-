@@ -4,8 +4,9 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
-const requireAppPassword = require('./middleware/auth');
+const requireAuth = require('./middleware/auth');
 const authRouter = require('./routes/auth');
+const allowedUsersRouter = require('./routes/allowedUsers');
 const peopleRouter = require('./routes/people');
 const categoriesRouter = require('./routes/categories');
 const incomeRouter = require('./routes/income');
@@ -21,9 +22,10 @@ app.use(express.json());
 // Storage and invoiceImagePath is a full public URL.
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
-app.use('/api', requireAppPassword);
+app.use('/api', requireAuth);
 
 app.use('/api/auth', authRouter);
+app.use('/api/allowed-users', allowedUsersRouter);
 app.use('/api/people', peopleRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/income', incomeRouter);

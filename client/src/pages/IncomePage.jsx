@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import Modal from '../components/Modal.jsx';
+import WeekSelect from '../components/WeekSelect.jsx';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from '../constants';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -29,10 +30,19 @@ export default function IncomePage() {
   const [justAdded, setJustAdded] = useState(false);
   const [paymentsModalId, setPaymentsModalId] = useState(null);
   const [paymentDraft, setPaymentDraft] = useState({ amount: '', method: 'CASH' });
+  const [editRecord, setEditRecord] = useState(null);
+  const [editForm, setEditForm] = useState(null);
 
   const paymentsModalRecord = records.find((r) => r.id === paymentsModalId) || null;
 
-  const incomeCategories = categories.filter((c) => c.type === 'INCOME_ONLY' || c.type === 'BOTH');
+  const incomeCategories = categories.filter((c) => {
+    if (c.type !== 'INCOME_ONLY' && c.type !== 'BOTH') return false;
+    // One-time categories only appear in the dropdown for their own week.
+    if (c.recurrence === 'ONE_TIME') {
+      return c.weekDate && new Date(c.weekDate).toISOString().slice(0, 10) === date;
+    }
+    return true;
+  });
 
   const loadWeek = () => {
     api.getIncome({ weekOf: date }).then(setRecords).catch((e) => setError(e.message));
@@ -119,6 +129,41 @@ export default function IncomePage() {
     }
   };
 
+  const openEdit = (r) => {
+    setError('');
+    setEditForm({
+      categoryChoice: r.isOneTime ? 'ONE_TIME' : r.categoryId ? String(r.categoryId) : '',
+      oneTimeLabel: r.oneTimeLabel || '',
+      personChoice: r.personId ? String(r.personId) : '',
+      pledgedAmount: String(r.pledgedAmount),
+      gregorianDate: r.gregorianDate.slice(0, 10),
+    });
+    setEditRecord(r);
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const isOneTime = editForm.categoryChoice === 'ONE_TIME';
+      if (!isOneTime && !editForm.categoryChoice) throw new Error('יש לבחור קטגוריה');
+      if (isOneTime && !editForm.oneTimeLabel.trim()) throw new Error('יש להזין תיאור');
+      if (!editForm.pledgedAmount) throw new Error('יש להזין סכום התחייבות');
+      await api.updateIncome(editRecord.id, {
+        categoryId: isOneTime ? null : Number(editForm.categoryChoice),
+        isOneTime,
+        oneTimeLabel: isOneTime ? editForm.oneTimeLabel : null,
+        personId: editForm.personChoice ? Number(editForm.personChoice) : null,
+        gregorianDate: editForm.gregorianDate,
+        pledgedAmount: Number(editForm.pledgedAmount),
+      });
+      setEditRecord(null);
+      loadWeek();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const openPaymentsModal = (record) => {
     setPaymentsModalId(record.id);
     setPaymentDraft({ amount: '', method: 'CASH' });
@@ -165,22 +210,11 @@ export default function IncomePage() {
           <button type="button" onClick={openAddForm}>הוספת תורם</button>
         </div>
         <div className="form-row">
-          <div className="field">
-            <label>תאריך (שבת)</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>פרשת השבוע (ניתן לערוך)</label>
-            <input
-              placeholder={hebInfo?.parasha || ''}
-              value={parashaOverride}
-              onChange={(e) => setParashaOverride(e.target.value)}
-            />
-          </div>
+          <WeekSelect value={date} onChange={setDate} label="בחר שבת / פרשה" />
         </div>
         {hebInfo && (
           <div className="hebrew-date-box">
-            תאריך עברי: {hebInfo.hebrewDate} &nbsp;·&nbsp; פרשה: {parashaOverride || hebInfo.parasha || '—'}
+            פרשה: {parashaOverride || hebInfo.parasha || '—'}
           </div>
         )}
       </div>
@@ -315,11 +349,13 @@ export default function IncomePage() {
                   <td>{paid}</td>
                   <td>{balance}</td>
                   <td>
-                    <button className="small secondary" onClick={() => openPaymentsModal(r)}>
-                      תשלומים{r.payments.length > 0 ? ` (${r.payments.length})` : ''}
+                    <button className="pay-btn" onClick={() => openPaymentsModal(r)}>
+                      תשלומים
+                      {r.payments.length > 0 && <span className="pay-count">{r.payments.length}</span>}
                     </button>
                   </td>
                   <td className="actions-cell">
+                    <button className="small secondary" onClick={() => openEdit(r)}>עריכה</button>
                     <button className="small danger" onClick={() => removeRecord(r.id)}>מחיקה</button>
                   </td>
                 </tr>
@@ -336,6 +372,75 @@ export default function IncomePage() {
         </table>
         </div>
       </div>
+
+      <Modal open={!!editRecord} onClose={() => setEditRecord(null)} title="עריכת הכנסה">
+        {editRecord && editForm && (
+          <>
+            {error && <div className="error-banner">{error}</div>}
+            <form onSubmit={saveEdit}>
+              <div className="form-row">
+                <div className="field">
+                  <label>קטגוריה</label>
+                  <select
+                    value={editForm.categoryChoice}
+                    onChange={(e) => setEditForm({ ...editForm, categoryChoice: e.target.value })}
+                  >
+                    <option value="">— בחר קטגוריה —</option>
+                    <option value="ONE_TIME">חד פעמי</option>
+                    {incomeCategories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+                {editForm.categoryChoice === 'ONE_TIME' && (
+                  <div className="field">
+                    <label>תיאור</label>
+                    <input
+                      value={editForm.oneTimeLabel}
+                      onChange={(e) => setEditForm({ ...editForm, oneTimeLabel: e.target.value })}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label>תורם</label>
+                  <select
+                    value={editForm.personChoice}
+                    onChange={(e) => setEditForm({ ...editForm, personChoice: e.target.value })}
+                  >
+                    <option value="">— ללא תורם —</option>
+                    {people.map((p) => (
+                      <option key={p.id} value={p.id}>{p.fullName}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>סכום התחייבות</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editForm.pledgedAmount}
+                    onChange={(e) => setEditForm({ ...editForm, pledgedAmount: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>תאריך</label>
+                  <input
+                    type="date"
+                    value={editForm.gregorianDate}
+                    onChange={(e) => setEditForm({ ...editForm, gregorianDate: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="form-row" style={{ justifyContent: 'flex-end' }}>
+                <button type="button" className="secondary" onClick={() => setEditRecord(null)}>ביטול</button>
+                <button type="submit">שמירה</button>
+              </div>
+            </form>
+          </>
+        )}
+      </Modal>
 
       <Modal
         open={!!paymentsModalRecord}

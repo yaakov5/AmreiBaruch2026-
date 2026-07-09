@@ -1,20 +1,11 @@
+import { supabase } from './supabase';
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-const PASSWORD_KEY = 'app_password';
 
-export function getStoredPassword() {
-  return localStorage.getItem(PASSWORD_KEY) || '';
-}
-
-export function setStoredPassword(password) {
-  localStorage.setItem(PASSWORD_KEY, password);
-}
-
-export function clearStoredPassword() {
-  localStorage.removeItem(PASSWORD_KEY);
-}
-
-function authHeaders(extra) {
-  return { ...extra, 'x-app-password': getStoredPassword() };
+async function authHeaders(extra) {
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  return { ...extra, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 }
 
 async function handle(res) {
@@ -32,23 +23,24 @@ async function handle(res) {
   return res.json();
 }
 
-function json(method, url, body) {
+async function json(method, url, body) {
+  const headers = await authHeaders({ 'Content-Type': 'application/json' });
   return fetch(BASE_URL + url, {
     method,
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   }).then(handle);
 }
 
 export const api = {
-  get: (url) => fetch(BASE_URL + url, { headers: authHeaders() }).then(handle),
+  get: async (url) => fetch(BASE_URL + url, { headers: await authHeaders() }).then(handle),
   post: (url, body) => json('POST', url, body),
   put: (url, body) => json('PUT', url, body),
-  del: (url) => fetch(BASE_URL + url, { method: 'DELETE', headers: authHeaders() }).then(handle),
-  postForm: (url, formData) =>
-    fetch(BASE_URL + url, { method: 'POST', headers: authHeaders(), body: formData }).then(handle),
-  putForm: (url, formData) =>
-    fetch(BASE_URL + url, { method: 'PUT', headers: authHeaders(), body: formData }).then(handle),
+  del: async (url) => fetch(BASE_URL + url, { method: 'DELETE', headers: await authHeaders() }).then(handle),
+  postForm: async (url, formData) =>
+    fetch(BASE_URL + url, { method: 'POST', headers: await authHeaders(), body: formData }).then(handle),
+  putForm: async (url, formData) =>
+    fetch(BASE_URL + url, { method: 'PUT', headers: await authHeaders(), body: formData }).then(handle),
 
   // Auth
   checkAuth: () => api.get('/api/auth/check'),
@@ -56,8 +48,15 @@ export const api = {
   // People
   getPeople: () => api.get('/api/people'),
   createPerson: (data) => api.post('/api/people', data),
+  bulkImportPeople: (people) => api.post('/api/people/bulk', { people }),
   updatePerson: (id, data) => api.put(`/api/people/${id}`, data),
   deletePerson: (id) => api.del(`/api/people/${id}`),
+
+  // Allowed users (admin only)
+  getAllowedUsers: () => api.get('/api/allowed-users'),
+  addAllowedUser: (data) => api.post('/api/allowed-users', data),
+  updateAllowedUser: (id, data) => api.put(`/api/allowed-users/${id}`, data),
+  deleteAllowedUser: (id) => api.del(`/api/allowed-users/${id}`),
 
   // Categories
   getCategories: () => api.get('/api/categories'),
@@ -79,9 +78,12 @@ export const api = {
   createExpense: (formData) => api.postForm('/api/expenses', formData),
   updateExpense: (id, formData) => api.putForm(`/api/expenses/${id}`, formData),
   deleteExpense: (id) => api.del(`/api/expenses/${id}`),
+  addExpensePayment: (expenseId, data) => api.post(`/api/expenses/${expenseId}/payments`, data),
+  deleteExpensePayment: (paymentId) => api.del(`/api/expenses/payments/${paymentId}`),
 
   // Hebcal
   getHebcalInfo: (date) => api.get(`/api/hebcal/info${qs({ date })}`),
+  getHebcalWeeks: (count) => api.get(`/api/hebcal/weeks${qs({ count })}`),
 
   // Reports
   getPersonReport: (personId, params) => api.get(`/api/reports/person/${personId}${qs(params)}`),
