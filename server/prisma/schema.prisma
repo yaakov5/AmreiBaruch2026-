@@ -39,6 +39,10 @@ model Category {
   name           String          @unique
   // "INCOME_ONLY" | "EXPENSE_ONLY" | "BOTH"
   type           String
+  // "FIXED" (shown every week) | "ONE_TIME" (shown only in its week)
+  recurrence     String          @default("FIXED")
+  // For ONE_TIME categories: the Shabbat date they belong to.
+  weekDate       DateTime?
   createdAt      DateTime        @default(now())
   incomeRecords  IncomeRecord[]
   expenseRecords ExpenseRecord[]

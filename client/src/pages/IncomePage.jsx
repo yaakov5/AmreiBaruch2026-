@@ -35,7 +35,14 @@ export default function IncomePage() {
 
   const paymentsModalRecord = records.find((r) => r.id === paymentsModalId) || null;
 
-  const incomeCategories = categories.filter((c) => c.type === 'INCOME_ONLY' || c.type === 'BOTH');
+  const incomeCategories = categories.filter((c) => {
+    if (c.type !== 'INCOME_ONLY' && c.type !== 'BOTH') return false;
+    // One-time categories only appear in the dropdown for their own week.
+    if (c.recurrence === 'ONE_TIME') {
+      return c.weekDate && new Date(c.weekDate).toISOString().slice(0, 10) === date;
+    }
+    return true;
+  });
 
   const loadWeek = () => {
     api.getIncome({ weekOf: date }).then(setRecords).catch((e) => setError(e.message));

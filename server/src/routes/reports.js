@@ -158,7 +158,14 @@ router.get('/checklist', async (req, res) => {
 
   const [categories, incomeRecords] = await Promise.all([
     prisma.category.findMany({
-      where: { type: { in: ['INCOME_ONLY', 'BOTH'] } },
+      where: {
+        type: { in: ['INCOME_ONLY', 'BOTH'] },
+        // Fixed categories every week; one-time categories only in their week.
+        OR: [
+          { recurrence: 'FIXED' },
+          { recurrence: 'ONE_TIME', weekDate: { gte: start, lte: end } },
+        ],
+      },
       orderBy: { name: 'asc' },
     }),
     prisma.incomeRecord.findMany({
@@ -174,7 +181,7 @@ router.get('/checklist', async (req, res) => {
     const contributors = matches.filter((r) => r.personId).map((r) => r.person.fullName);
     rows.push({
       label: cat.name,
-      isOneTime: false,
+      isOneTime: cat.recurrence === 'ONE_TIME',
       hasContributor: contributors.length > 0,
       contributors,
     });
