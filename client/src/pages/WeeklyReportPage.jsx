@@ -60,9 +60,17 @@ export default function WeeklyReportPage() {
         <>
           <div className="card">
             <div className="summary-bar">
+              <div className="summary-item">
+                <div className="value">{report.totals.pledged}</div>
+                <div className="label">סה"כ התחייבויות</div>
+              </div>
               <div className="summary-item positive">
                 <div className="value">{report.totals.income}</div>
                 <div className="label">סה"כ שהתקבל</div>
+              </div>
+              <div className="summary-item">
+                <div className="value">{report.totals.bills}</div>
+                <div className="label">סה"כ הוצאות (התחייבות)</div>
               </div>
               <div className="summary-item negative">
                 <div className="value">{report.totals.expense}</div>
@@ -86,6 +94,7 @@ export default function WeeklyReportPage() {
                     <th>תורם</th>
                     <th>התחייבות</th>
                     <th>שולם</th>
+                    <th>יתרה</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -95,11 +104,12 @@ export default function WeeklyReportPage() {
                       <td>{r.personName}</td>
                       <td>{r.pledged}</td>
                       <td>{r.paid}</td>
+                      <td>{r.pledged - r.paid}</td>
                     </tr>
                   ))}
                   {report.incomeTable.length === 0 && (
                     <tr>
-                      <td colSpan={4}>
+                      <td colSpan={5}>
                         <div className="empty-state">אין הכנסות בתקופה זו</div>
                       </td>
                     </tr>
@@ -119,6 +129,7 @@ export default function WeeklyReportPage() {
                     <th>תיאור</th>
                     <th>סכום</th>
                     <th>שולם</th>
+                    <th>יתרה</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,11 +139,12 @@ export default function WeeklyReportPage() {
                       <td>{r.description}</td>
                       <td>{r.amount}</td>
                       <td>{r.paid}</td>
+                      <td>{r.amount - r.paid}</td>
                     </tr>
                   ))}
                   {report.expenseTable.length === 0 && (
                     <tr>
-                      <td colSpan={4}>
+                      <td colSpan={5}>
                         <div className="empty-state">אין הוצאות בתקופה זו</div>
                       </td>
                     </tr>

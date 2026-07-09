@@ -131,18 +131,21 @@ router.get('/weekly', async (req, res) => {
     date: r.gregorianDate,
   }));
 
-  // Totals reflect actual cash: money received vs. money paid out.
-  const totalIncome = incomeTable.reduce((s, r) => s + r.paid, 0);
-  const totalExpense = expenseTable.reduce((s, r) => s + r.paid, 0);
+  const totalPledged = incomeTable.reduce((s, r) => s + r.pledged, 0);
+  const totalReceived = incomeTable.reduce((s, r) => s + r.paid, 0);
+  const totalBills = expenseTable.reduce((s, r) => s + r.amount, 0);
+  const totalPaid = expenseTable.reduce((s, r) => s + r.paid, 0);
 
   res.json({
     meta,
     incomeTable,
     expenseTable,
     totals: {
-      income: totalIncome,
-      expense: totalExpense,
-      net: totalIncome - totalExpense,
+      pledged: totalPledged, // income committed (sales)
+      income: totalReceived, // income actually received (transactions)
+      bills: totalBills, // expense committed (sales)
+      expense: totalPaid, // expense actually paid (transactions)
+      net: totalReceived - totalPaid,
     },
   });
 });
